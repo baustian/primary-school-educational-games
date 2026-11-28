@@ -12,6 +12,7 @@ import AccountNotices from './components/AccountNotices.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
+import PrivacyPage from './pages/PrivacyPage.jsx'
 import { GameProvider } from './context/GameContext.jsx'
 import { useAuth } from './hooks/useAuth'
 
@@ -20,7 +21,7 @@ const MyProgressPage = lazy(() => import('./pages/MyProgressPage.jsx'))
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard.jsx'))
 const StudentReportPage = lazy(() => import('./pages/StudentReportPage.jsx'))
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
-const NO_NAME_PROMPT = ['/ingresar', '/restablecer-clave']
+const NO_NAME_PROMPT = ['/ingresar', '/restablecer-clave', '/privacidad']
 
 export default function App() {
   const { loading, user } = useAuth()
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/english-exam" element={<EnglishExam />} />
             <Route path="/ingresar" element={<LoginPage />} />
             <Route path="/restablecer-clave" element={<ResetPasswordPage />} />
+            <Route path="/privacidad" element={<PrivacyPage />} />
             <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="/mi-progreso" element={<RequireAuth><MyProgressPage /></RequireAuth>} />
             <Route

@@ -163,7 +163,8 @@ export default function LoginPage() {
           <p className="text-xs text-gray-500 font-nunito border-t pt-4">
             👨‍👩‍👧 Si sos menor de edad, pedile a un adulto responsable que te ayude a crear la cuenta. Solo guardamos tu
             progreso en los juegos y los datos que elijas completar en tu perfil; los ven vos, tus docentes asignados y el
-            administrador del sitio. ¿Sos docente? Creá tu cuenta y pedile al administrador que te habilite como docente.
+            administrador del sitio (<Link to="/privacidad" className="underline">política de privacidad</Link>). ¿Sos
+            docente? Creá tu cuenta y pedile al administrador que te habilite como docente.
           </p>
         )}
       </Card>

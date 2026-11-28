@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { CONTACT_EMAIL } from '../data/site'
+
 export default function Footer() {
   return (
     <footer className="bg-gray-900 text-gray-300">
@@ -25,10 +28,10 @@ export default function Footer() {
               </p>
               <p>
                 📧 <a
-                  href="mailto:pablo.baustia@gmail.com"
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="text-blue-400 hover:text-blue-300 transition-colors"
                 >
-                  pablo.baustia@gmail.com
+                  {CONTACT_EMAIL}
                 </a>
               </p>
               <p>
@@ -48,6 +51,11 @@ export default function Footer() {
         <div className="border-t border-gray-700 mt-8 pt-8">
           <p className="text-center text-gray-500 font-nunito text-sm">
             © 2026 Plataforma de Juegos Educativos. Creado con ❤️ para la educación.
+          </p>
+          <p className="text-center font-nunito text-sm mt-2">
+            <Link to="/privacidad" className="text-blue-400 hover:text-blue-300 transition-colors">
+              Política de privacidad
+            </Link>
           </p>
         </div>
       </div>
