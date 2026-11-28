@@ -36,9 +36,14 @@ Teachers register like everybody else; an admin then switches their role.
       (shown in Supabase → Authentication → Providers → Google).
    3. Paste the Client ID / Secret in Supabase → *Authentication* → *Providers* → *Google* → enable.
 5. **E-mail** — Supabase's built-in mailer has a very low hourly limit and is meant for
-   testing. For real use configure custom SMTP (*Authentication* → *Emails* → *SMTP*), e.g. a
-   free Resend or Brevo account, and translate the templates (confirm sign-up, reset password)
-   to Spanish.
+   testing. The site has no own domain yet, so it sends through **Gmail SMTP** (free, ~500/day):
+   - Google account → Security → 2-Step Verification on → *App passwords* → create one.
+   - Supabase → *Authentication* → *Emails* → *SMTP Settings* → enable custom SMTP:
+     host `smtp.gmail.com`, port `465`, username = the Gmail address, password = the app
+     password, sender = the same Gmail address, sender name `Aprender Jugando`.
+   - Paste the Spanish templates from [`supabase/templates/`](../supabase/templates/) (subject
+     is in the comment at the top of each file).
+   - With your own domain later, switch to Resend/Brevo for a `no-reply@` sender.
 6. **Redeploy** on Vercel so the build picks up the variables.
 7. **Make yourself admin** — sign in once, then in the SQL editor:
    ```sql
