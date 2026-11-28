@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUser } from '../../hooks/useUser'
+import { useAuth } from '../../hooks/useAuth'
+import { useGameTracker } from '../../hooks/useGameTracker'
 import EducationalInfoModal from '../../components/EducationalInfoModal.jsx'
 import { games } from '../../data/games.js'
 import {
@@ -121,18 +123,27 @@ function renderQuestion(q, onAnswer) {
 
 export default function EnglishExam() {
   const { userName } = useUser()
-  // Each player keeps separate progress; remount when the name changes.
-  return <Game key={userName} userName={userName} />
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  // Each player keeps separate progress; remount when the account or guest name changes.
+  return <Game key={userId || `guest:${userName}`} userName={userName} userId={userId} />
 }
 
-function Game({ userName }) {
+function Game({ userName, userId }) {
   const { addScore } = useUser()
-  const { progress, saveStars, recordAnswer, saveExam, setSetting, resetProgress } = useProgress(userName)
+  const track = useGameTracker()
+  const { progress, saveStars, recordAnswer, saveExam, setSetting, resetProgress } = useProgress(userName, userId)
   const { settings } = progress
   const [screen, setScreen] = useState({ name: 'map' })
   const gameData = games.find((g) => g.id === 'english-exam')
 
   useEffect(() => () => stopSpeaking(), [])
+
+  // Start time of the current activity run (for the time-played stats).
+  const startedAt = useRef(0)
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [screen.runId])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -158,7 +169,8 @@ function Game({ userName }) {
     })
   }
 
-  const startReview = () => setScreen({ name: 'review', runId: nextRunId(), questions: buildReview(progress) })
+  const startReview = () =>
+    setScreen({ name: 'review', runId: nextRunId(), questions: buildReview(progress) })
 
   const startExam = () =>
     setScreen({
@@ -175,17 +187,45 @@ function Game({ userName }) {
     const stars = total ? starsFor(correct, total) : 3
     saveStars(screen.topicId, screen.activity, stars)
     if (correct) addScore(correct)
+    track({
+      gameId: 'english-exam',
+      activity: `${screen.topicId}:${screen.activity}`,
+      score: correct,
+      correct,
+      total,
+      stars,
+      startedAt: startedAt.current,
+      details: { topicId: screen.topicId, activity: screen.activity },
+    })
     setScreen({ name: 'result', from: screen, stars, correct, total })
   }
 
   const finishReview = ({ correct, total }) => {
     if (correct) addScore(correct)
+    track({
+      gameId: 'english-exam',
+      activity: 'review',
+      score: correct,
+      correct,
+      total,
+      stars: starsFor(correct, total),
+      startedAt: startedAt.current,
+    })
     setScreen({ name: 'result', from: screen, stars: starsFor(correct, total), correct, total })
   }
 
   const finishExam = ({ correct, total }) => {
     saveExam(correct)
     if (correct) addScore(correct)
+    track({
+      gameId: 'english-exam',
+      activity: 'exam',
+      score: correct,
+      correct,
+      total,
+      stars: starsFor(correct, total),
+      startedAt: startedAt.current,
+    })
     setScreen({ name: 'result', from: screen, stars: starsFor(correct, total), correct, total })
   }
 

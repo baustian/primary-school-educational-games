@@ -74,6 +74,13 @@ Run linting with `npm run lint` before committing.
 
 5. **Empty Game Files**: The word-factory game structure exists but implementations are empty. These are placeholders ready for development.
 
+## User Accounts
+
+Optional Supabase accounts (students, teachers, admin) with guest mode as fallback — see
+`docs/USER_ACCOUNTS.md`. When a game finishes, call `useGameTracker()`'s `track(...)` so it
+shows up in the dashboards; use `useSyncedState` for per-user state instead of raw localStorage.
+Schema + RLS live in `supabase/migrations/`.
+
 ## Current Branch Context
 
 Working on `feature/project-initialization` - project scaffolding and infrastructure setup. The game implementation files are structured but empty, ready for game logic development.
