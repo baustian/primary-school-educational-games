@@ -6,11 +6,13 @@ import ResultScreen from './components/ResultScreen.jsx'
 import EducationalInfoModal from '../../components/EducationalInfoModal.jsx'
 import { useUser } from '../../hooks/useUser'
 import { useGame } from '../../hooks/useGame'
+import { useGameTracker } from '../../hooks/useGameTracker'
 import { games } from '../../data/games.js'
 
 export default function WordFactory() {
   const { userName, addScore } = useUser()
   const { updateGameInfo, clearGameInfo } = useGame()
+  const track = useGameTracker()
 
   // Shuffle array function
   const shuffle = (array) => {
@@ -35,6 +37,7 @@ export default function WordFactory() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [correctCount, setCorrectCount] = useState(0)
   const [attemptedCount, setAttemptedCount] = useState(0)
+  const [startedAt, setStartedAt] = useState(null)
 
   // Update game info when game starts or state changes
   useEffect(() => {
@@ -56,13 +59,15 @@ export default function WordFactory() {
   }, [clearGameInfo])
 
   const startGame = () => {
+    setStartedAt(Date.now())
     setGameStarted(true)
   }
 
   const handleCorrect = () => {
-    setCorrectCount(correctCount + 1)
+    const nextCorrect = correctCount + 1
+    setCorrectCount(nextCorrect)
     setAttemptedCount(attemptedCount + 1)
-    moveToNextWord()
+    moveToNextWord(nextCorrect)
   }
 
   const handleIncorrect = () => {
@@ -70,20 +75,29 @@ export default function WordFactory() {
   }
 
   const handleSkip = () => {
-    moveToNextWord()
+    moveToNextWord(correctCount)
   }
 
-  const moveToNextWord = () => {
+  // finalCorrect is passed explicitly: state from the last answer isn't applied yet.
+  const moveToNextWord = (finalCorrect) => {
     if (currentIndex + 1 < scrambledWords.length) {
       setCurrentIndex(currentIndex + 1)
     } else {
-      endGame()
+      endGame(finalCorrect)
     }
   }
 
-  const endGame = () => {
+  const endGame = (finalCorrect) => {
     // Add score to accumulated total
-    addScore(correctCount)
+    addScore(finalCorrect)
+    track({
+      gameId: 'word-factory',
+      score: finalCorrect,
+      correct: finalCorrect,
+      total: scrambledWords.length,
+      startedAt,
+      details: { skipped: scrambledWords.length - finalCorrect },
+    })
     setGameEnded(true)
   }
 

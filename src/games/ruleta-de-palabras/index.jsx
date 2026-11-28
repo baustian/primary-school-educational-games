@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { topics, gameConfig, letters } from './data/gameData'
 import { useUser } from '../../hooks/useUser'
+import { useGameTracker } from '../../hooks/useGameTracker'
 import EducationalInfoModal from '../../components/EducationalInfoModal'
 import { games } from '../../data/games'
 import ModeSelector from './components/ModeSelector'
@@ -52,6 +53,8 @@ const EMPTY_SCORES = { player1: 0, player2: 0 }
 
 function RuletaDePalabras() {
   const { userName, addScore } = useUser()
+  const track = useGameTracker()
+  const startedAtRef = useRef(0)
   const gameInfo = games.find((g) => g.id === 'ruleta-de-palabras')?.educationalInfo
 
   const [settings, setSettings] = useState(loadSettings)
@@ -127,6 +130,7 @@ function RuletaDePalabras() {
     setUsedLetters([])
     setHistory([])
     setPhase('playing')
+    startedAtRef.current = Date.now()
     beginTurn(1, 1, cfg, null)
   }
 
@@ -137,6 +141,21 @@ function RuletaDePalabras() {
     setScores(finalScores)
     setPhase('gameOver')
     if (userName && finalScores.player1 > 0) addScore(finalScores.player1)
+    track({
+      gameId: 'ruleta-de-palabras',
+      activity: settings.mode,
+      score: finalScores.player1,
+      correct: Math.round(finalScores.player1 / gameConfig.pointsPerWord),
+      startedAt: startedAtRef.current,
+      details: {
+        opponentScore: finalScores.player2,
+        result:
+          finalScores.player1 > finalScores.player2 ? 'win' : finalScores.player1 < finalScores.player2 ? 'loss' : 'tie',
+        mode: settings.mode,
+        difficulty: settings.mode === 'computer' ? settings.difficulty : null,
+        time: settings.time,
+      },
+    })
   }
 
   // result: { type: 'correct' | 'timeout' | 'pass' | 'computerMiss', letter?, word?, by? }

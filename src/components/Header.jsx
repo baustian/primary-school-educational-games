@@ -1,11 +1,15 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '../hooks/useUser'
 import { useGame } from '../hooks/useGame'
+import { useAuth } from '../hooks/useAuth'
+import UserMenu from './UserMenu'
 
 export default function Header({ onChangeUserName }) {
   const navigate = useNavigate()
   const { userName, totalScore } = useUser()
   const { gameInfo } = useGame()
+  const { isCloudEnabled, loading, user } = useAuth()
+  const location = useLocation()
 
   return (
     <header className="bg-gradient-to-r from-red-600 to-red-700 shadow-md">
@@ -28,7 +32,9 @@ export default function Header({ onChangeUserName }) {
           {/* Right: User Info & Score */}
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 ml-2 sm:ml-4">
             <div className="text-right text-center sm:text-right">
-              {userName ? (
+              {user ? (
+                <UserMenu />
+              ) : userName ? (
                 <div>
                   <p className="text-white font-bold font-nunito text-xs sm:text-sm">
                     {userName}
@@ -44,6 +50,14 @@ export default function Header({ onChangeUserName }) {
                 <p className="text-red-100 font-nunito text-xs">Invitado</p>
               )}
             </div>
+            {isCloudEnabled && !loading && !user && (
+              <Link
+                to={`/ingresar?volver=${encodeURIComponent(location.pathname)}`}
+                className="bg-white text-red-700 font-bold py-1.5 px-3 sm:py-2 sm:px-4 rounded-xl font-nunito hover:bg-red-50 transition-colors text-xs sm:text-base whitespace-nowrap"
+              >
+                🔑 Ingresar
+              </Link>
+            )}
             <div className="bg-blue-500 rounded-xl px-2 py-1 sm:px-4 sm:py-2 border-2 border-blue-300">
               <p className="text-white font-nunito font-bold text-xs sm:text-sm">
                 Total: {totalScore}
