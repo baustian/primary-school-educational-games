@@ -1,193 +1,172 @@
-import { useState, useEffect } from 'react'
-import { words } from './data/words.js'
-import ImageCard from './components/ImageCard.jsx'
-import Board from './components/Board.jsx'
-import ResultScreen from './components/ResultScreen.jsx'
+import { useEffect, useRef, useState } from 'react'
 import EducationalInfoModal from '../../components/EducationalInfoModal.jsx'
-import { useUser } from '../../hooks/useUser'
-import { useGame } from '../../hooks/useGame'
-import { useGameTracker } from '../../hooks/useGameTracker'
 import { games } from '../../data/games.js'
+import { useAuth } from '../../hooks/useAuth'
+import { useGameTracker } from '../../hooks/useGameTracker'
+import { useUser } from '../../hooks/useUser'
+import { ACTIVITIES, findLevel, LEVELS, WORDS_PER_ROUND, wordOf } from './data/words.js'
+import { CaseContext, starsFor, useProgress } from './utils/progress.js'
+import { ALL_WORDS, pickWords } from './utils/syllables.js'
+import { stopSpeaking } from './utils/speech.js'
+import StationMap from './components/StationMap.jsx'
+import RoundRunner from './components/RoundRunner.jsx'
+import ResultScreen from './components/ResultScreen.jsx'
+import { SmallButton } from './components/ui.jsx'
+
+const ACTIVITY_ORDER = Object.keys(ACTIVITIES)
+
+// Cada ronda tiene un id nuevo para que sus componentes se vuelvan a montar.
+let runSeq = 0
+const nextRunId = () => ++runSeq
+
+function buildRound(levelId, activity, mistakes) {
+  const level = findLevel(levelId)
+  return pickWords(level.words, WORDS_PER_ROUND, mistakes).map((item) => ({ item, level, activity }))
+}
+
+// Repaso: palabras de todas las estaciones, más seguido las que costaron; casi todo para armar.
+function buildReview(mistakes) {
+  const byWord = new Map(ALL_WORDS.map((entry) => [wordOf(entry.item), entry]))
+  return pickWords(
+    ALL_WORDS.map((entry) => entry.item),
+    WORDS_PER_ROUND,
+    mistakes,
+  ).map((item, i) => ({ item, level: byWord.get(wordOf(item)).level, activity: i % 4 === 3 ? 'count' : 'build' }))
+}
 
 export default function WordFactory() {
-  const { userName, addScore } = useUser()
-  const { updateGameInfo, clearGameInfo } = useGame()
+  const { userName } = useUser()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  // Cada jugador tiene su propio progreso: se vuelve a montar si cambia la cuenta o el nombre.
+  return <Game key={userId || `guest:${userName}`} userName={userName} userId={userId} />
+}
+
+function Game({ userName, userId }) {
+  const { addScore } = useUser()
   const track = useGameTracker()
+  const { progress, saveStars, recordAnswer, setSetting } = useProgress(userName, userId)
+  const [screen, setScreen] = useState({ name: 'map' })
+  const gameData = games.find((g) => g.id === 'word-factory')
+  const startedAt = useRef(0)
 
-  // Shuffle array function
-  const shuffle = (array) => {
-    const arr = [...array]
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]]
-    }
-    return arr
-  }
-
-  // Select 10 random words from 50
-  const selectRandomWords = () => {
-    const shuffled = shuffle(words)
-    return shuffled.slice(0, 10)
-  }
-
-  // Initialize scrambled words with lazy initializer
-  const [scrambledWords] = useState(() => selectRandomWords())
-  const [gameStarted, setGameStarted] = useState(false)
-  const [gameEnded, setGameEnded] = useState(false)
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [correctCount, setCorrectCount] = useState(0)
-  const [attemptedCount, setAttemptedCount] = useState(0)
-  const [startedAt, setStartedAt] = useState(null)
-
-  // Update game info when game starts or state changes
+  useEffect(() => () => stopSpeaking(), [])
   useEffect(() => {
-    if (gameStarted && !gameEnded) {
-      updateGameInfo({
-        name: 'Fábrica de Palabras',
-        currentIndex,
-        totalWords: scrambledWords.length,
-        correctCount,
-      })
-    }
-  }, [gameStarted, gameEnded, currentIndex, correctCount, scrambledWords.length, updateGameInfo])
-
-  // Clear game info when leaving
+    startedAt.current = Date.now()
+  }, [screen.runId])
   useEffect(() => {
-    return () => {
-      clearGameInfo()
-    }
-  }, [clearGameInfo])
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [screen.name, screen.runId])
 
-  const startGame = () => {
-    setStartedAt(Date.now())
-    setGameStarted(true)
+  const goMap = () => {
+    stopSpeaking()
+    setScreen({ name: 'map' })
   }
 
-  const handleCorrect = () => {
-    const nextCorrect = correctCount + 1
-    setCorrectCount(nextCorrect)
-    setAttemptedCount(attemptedCount + 1)
-    moveToNextWord(nextCorrect)
+  const startRound = (levelId, activity) => {
+    stopSpeaking()
+    setScreen({
+      name: 'round',
+      levelId,
+      activity,
+      runId: nextRunId(),
+      questions: buildRound(levelId, activity, progress.mistakes),
+    })
   }
 
-  const handleIncorrect = () => {
-    // Don't increment attempted count until they get it right
+  const startReview = () => {
+    stopSpeaking()
+    setScreen({ name: 'round', review: true, runId: nextRunId(), questions: buildReview(progress.mistakes) })
   }
 
-  const handleSkip = () => {
-    moveToNextWord(correctCount)
-  }
-
-  // finalCorrect is passed explicitly: state from the last answer isn't applied yet.
-  const moveToNextWord = (finalCorrect) => {
-    if (currentIndex + 1 < scrambledWords.length) {
-      setCurrentIndex(currentIndex + 1)
-    } else {
-      endGame(finalCorrect)
-    }
-  }
-
-  const endGame = (finalCorrect) => {
-    // Add score to accumulated total
-    addScore(finalCorrect)
+  const finishRound = ({ correct, total, results }) => {
+    const stars = starsFor(correct, total)
+    if (!screen.review) saveStars(screen.levelId, screen.activity, stars)
+    if (correct) addScore(correct)
     track({
       gameId: 'word-factory',
-      score: finalCorrect,
-      correct: finalCorrect,
-      total: scrambledWords.length,
-      startedAt,
-      details: { skipped: scrambledWords.length - finalCorrect },
+      activity: screen.review ? 'review' : `${screen.levelId}:${screen.activity}`,
+      score: correct,
+      correct,
+      total,
+      stars,
+      startedAt: startedAt.current,
+      details: {
+        level: screen.levelId ?? null,
+        activity: screen.activity ?? 'review',
+        missed: results.filter((r) => !r.firstTry).map((r) => wordOf(r.item)),
+      },
     })
-    setGameEnded(true)
+    setScreen({ name: 'result', from: screen, stars, correct, total, results })
   }
 
-  const handlePlayAgain = () => {
-    // Reset game state to start a new game
-    setGameStarted(false)
-    setGameEnded(false)
-    setCurrentIndex(0)
-    setCorrectCount(0)
-    setAttemptedCount(0)
-  }
-
-  if (gameEnded) {
-    return (
+  let content
+  if (screen.name === 'map') {
+    content = (
+      <StationMap
+        progress={progress}
+        userName={userName}
+        onStart={startRound}
+        onReview={startReview}
+        onToggleCase={() => setSetting('lowercase', !progress.settings.lowercase)}
+      />
+    )
+  } else if (screen.name === 'round') {
+    const level = screen.review ? null : findLevel(screen.levelId)
+    const activity = screen.review ? null : ACTIVITIES[screen.activity]
+    content = (
+      <>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <SmallButton onClick={goMap} className="whitespace-nowrap shrink-0">
+            ⬅️ Salir
+          </SmallButton>
+          <p className="text-base sm:text-xl font-extrabold text-red-700 font-nunito text-right leading-tight">
+            {screen.review ? '🔁 Repaso' : `${level.icon} ${level.title} · ${activity.icon} ${activity.title}`}
+          </p>
+        </div>
+        <RoundRunner
+          key={screen.runId}
+          questions={screen.questions}
+          onAnswer={(q, firstTry) => recordAnswer(wordOf(q.item), firstTry)}
+          onFinish={finishRound}
+        />
+      </>
+    )
+  } else if (screen.name === 'result') {
+    const { from } = screen
+    let onNext = null
+    let nextLabel = null
+    if (!from.review) {
+      const nextActivity = ACTIVITY_ORDER[ACTIVITY_ORDER.indexOf(from.activity) + 1]
+      const nextLevel = LEVELS[LEVELS.findIndex((l) => l.id === from.levelId) + 1]
+      if (nextActivity) {
+        onNext = () => startRound(from.levelId, nextActivity)
+        nextLabel = `${ACTIVITIES[nextActivity].icon} ${ACTIVITIES[nextActivity].title}`
+      } else if (nextLevel) {
+        onNext = () => startRound(nextLevel.id, ACTIVITY_ORDER[0])
+        nextLabel = `Estación ${LEVELS.indexOf(nextLevel) + 1}: ${nextLevel.icon} ${nextLevel.title}`
+      }
+    }
+    content = (
       <ResultScreen
-        correctCount={correctCount}
-        totalWords={scrambledWords.length}
-        onPlayAgain={handlePlayAgain}
+        stars={screen.stars}
+        correct={screen.correct}
+        total={screen.total}
+        results={screen.results}
+        onAgain={from.review ? startReview : () => startRound(from.levelId, from.activity)}
+        onNext={onNext}
+        nextLabel={nextLabel}
+        onBack={goMap}
       />
     )
   }
 
-  const gameData = games.find(g => g.id === 'word-factory')
-
-  if (!gameStarted || scrambledWords.length === 0) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-4">
-        <EducationalInfoModal gameInfo={gameData?.educationalInfo} />
-        <div className="bg-white rounded-3xl shadow-2xl p-12 max-w-2xl w-full text-center border-4 border-red-600">
-          <div className="text-9xl mb-6">🏭</div>
-          <h1 className="text-5xl font-bold text-red-600 mb-4 font-nunito">
-            Fábrica de Palabras
-          </h1>
-          <p className="text-2xl text-gray-700 mb-8 font-nunito">
-            ¡Forma palabras uniendo las sílabas!
-          </p>
-          <div className="bg-teal-50 rounded-2xl p-6 mb-8 border-4 border-teal-600">
-            <p className="text-xl text-gray-700 font-nunito mb-4">
-              En este juego, verás una imagen con una palabra.
-            </p>
-            <p className="text-xl text-gray-700 font-nunito mb-4">
-              Selecciona o arrastra las sílabas correctas para formar la palabra.
-            </p>
-            <p className="text-xl text-gray-700 font-nunito mb-4">
-              Tendrás 10 palabras diferentes cada vez que juegues.
-            </p>
-            <p className="text-xl text-gray-700 font-nunito">
-              ¿Estás listo? ¡Vamos!
-            </p>
-          </div>
-          {userName && (
-            <p className="text-lg text-teal-600 font-nunito mb-4">
-              ¡Hola {userName}! Buena suerte 🍀
-            </p>
-          )}
-          <button
-            onClick={startGame}
-            className="bg-gradient-to-r from-red-600 to-red-700 text-white font-bold py-4 px-8 rounded-2xl text-2xl font-nunito shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-          >
-            Comenzar Juego
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  const currentWord = scrambledWords[currentIndex]
-  const allSyllables = shuffle([
-    ...currentWord.syllables,
-    ...currentWord.distractors,
-  ])
-
   return (
-    <div className="min-h-screen bg-white">
-      <EducationalInfoModal gameInfo={gameData?.educationalInfo} />
-      {/* Game Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
-        {/* Image/Word Card */}
-        <ImageCard emoji={currentWord.emoji} />
-
-        {/* Board with Syllables */}
-        <Board
-          key={currentIndex}
-          correctSyllables={currentWord.syllables}
-          allSyllables={allSyllables}
-          onCorrect={handleCorrect}
-          onIncorrect={handleIncorrect}
-          onSkip={handleSkip}
-        />
-      </main>
-    </div>
+    <CaseContext.Provider value={progress.settings.lowercase}>
+      <div className="min-h-screen bg-gradient-to-b from-red-50 to-orange-50">
+        <EducationalInfoModal gameInfo={gameData?.educationalInfo} />
+        <div className="max-w-3xl mx-auto px-4 py-6 sm:py-10">{content}</div>
+      </div>
+    </CaseContext.Provider>
   )
 }
