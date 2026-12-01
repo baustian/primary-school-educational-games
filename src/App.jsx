@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 import WordFactory from './games/word-factory/index.jsx'
 import RuletaDePalabras from './games/ruleta-de-palabras/index.jsx'
 import EnglishExam from './games/english-exam/index.jsx'
+import CoheteDeCuentas from './games/cohete-de-cuentas/index.jsx'
 import Header from './components/Header.jsx'
 import Footer from './components/Footer.jsx'
 import NameModal from './components/NameModal.jsx'
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/word-factory" element={<WordFactory />} />
             <Route path="/ruleta-de-palabras" element={<RuletaDePalabras />} />
             <Route path="/english-exam" element={<EnglishExam />} />
+            <Route path="/cohete-de-cuentas" element={<CoheteDeCuentas />} />
             <Route path="/ingresar" element={<LoginPage />} />
             <Route path="/restablecer-clave" element={<ResetPasswordPage />} />
             <Route path="/privacidad" element={<PrivacyPage />} />

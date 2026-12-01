@@ -52,7 +52,11 @@ export default function Header({ onChangeUserName }) {
             </div>
             {isCloudEnabled && !loading && !user && (
               <Link
-                to={`/ingresar?volver=${encodeURIComponent(location.pathname)}`}
+                to={`/ingresar?volver=${encodeURIComponent(
+                  location.pathname === '/ingresar'
+                    ? new URLSearchParams(location.search).get('volver') || '/'
+                    : location.pathname,
+                )}`}
                 className="bg-white text-red-700 font-bold py-1.5 px-3 sm:py-2 sm:px-4 rounded-xl font-nunito hover:bg-red-50 transition-colors text-xs sm:text-base whitespace-nowrap"
               >
                 🔑 Ingresar
@@ -83,7 +87,7 @@ export default function Header({ onChangeUserName }) {
             <div className="flex gap-4">
               <div className="bg-red-100 rounded-lg px-4 py-2 border-2 border-red-300">
                 <p className="text-red-700 font-nunito font-bold text-sm">
-                  Palabra {gameInfo.currentIndex + 1}/{gameInfo.totalWords}
+                  {gameInfo.itemLabel || 'Palabra'} {gameInfo.currentIndex + 1}/{gameInfo.totalWords}
                 </p>
               </div>
               <div className="bg-yellow-100 rounded-lg px-4 py-2 border-2 border-yellow-400">

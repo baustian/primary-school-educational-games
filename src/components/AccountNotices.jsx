@@ -127,6 +127,7 @@ function GuestImportPrompt({ userId }) {
     summary.totalScore ? `${summary.totalScore} puntos` : null,
     summary.hasEnglish ? 'avances en Hello English!' : null,
     summary.hasFactory ? 'avances en Fábrica de Palabras' : null,
+    summary.hasMath ? 'avances en Cohete de Cuentas' : null,
   ].filter(Boolean)
 
   return (

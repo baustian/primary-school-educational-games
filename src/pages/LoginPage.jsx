@@ -7,11 +7,26 @@ import { Alert, Card, Field, GoogleButton, Page, PrimaryButton, TextInput } from
 // Only allow in-site paths as redirect targets.
 const safePath = (path) => (path && path.startsWith('/') && !path.startsWith('//') ? path : '/')
 
+// The mode lives in the URL (?modo=...) so links to /ingresar (e.g. the header's "Ingresar")
+// switch the form even while this page is already mounted.
+const MODE_PARAMS = { register: 'registro', forgot: 'recuperar' }
+const modeFromParam = (value) => Object.keys(MODE_PARAMS).find((m) => MODE_PARAMS[m] === value) ?? 'login'
+
 export default function LoginPage() {
   const auth = useAuth()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const back = safePath(params.get('volver'))
-  const [mode, setMode] = useState(params.get('modo') === 'registro' ? 'register' : 'login') // login | register | forgot
+  const mode = modeFromParam(params.get('modo')) // login | register | forgot
+  const setMode = (next) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        if (MODE_PARAMS[next]) p.set('modo', MODE_PARAMS[next])
+        else p.delete('modo')
+        return p
+      },
+      { replace: true },
+    )
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
