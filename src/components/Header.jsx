@@ -52,7 +52,11 @@ export default function Header({ onChangeUserName }) {
             </div>
             {isCloudEnabled && !loading && !user && (
               <Link
-                to={`/ingresar?volver=${encodeURIComponent(location.pathname)}`}
+                to={`/ingresar?volver=${encodeURIComponent(
+                  location.pathname === '/ingresar'
+                    ? new URLSearchParams(location.search).get('volver') || '/'
+                    : location.pathname,
+                )}`}
                 className="bg-white text-red-700 font-bold py-1.5 px-3 sm:py-2 sm:px-4 rounded-xl font-nunito hover:bg-red-50 transition-colors text-xs sm:text-base whitespace-nowrap"
               >
                 🔑 Ingresar
