@@ -117,7 +117,7 @@ export default function LoginPage() {
             label="Correo electrónico"
             hint={
               mode === 'register'
-                ? '¿Hermanos con el mismo correo? Usá por ejemplo familia+sofia@gmail.com y familia+juan@gmail.com: los mails llegan igual.'
+                ? 'Usá un correo real: te vamos a mandar un enlace para confirmar la cuenta.'
                 : undefined
             }
           >
