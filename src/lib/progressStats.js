@@ -1,5 +1,6 @@
 import { games } from '../data/games'
 import { ACTIVITIES, findTopic } from '../games/english-exam/data/topics'
+import { ACTIVITIES as FACTORY_ACTIVITIES, findLevel } from '../games/word-factory/data/words'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -14,6 +15,13 @@ export function activityLabel(session) {
   const { game_id: gameId, activity } = session
   if (!activity) return ''
   if (gameId === 'ruleta-de-palabras') return activity === 'computer' ? 'vs. computadora' : '2 jugadores'
+  if (gameId === 'word-factory') {
+    if (activity === 'review') return 'Repaso'
+    const [levelId, activityId] = activity.split(':')
+    const level = findLevel(levelId)
+    const act = FACTORY_ACTIVITIES[activityId]
+    return [level ? `${level.icon} ${level.title}` : levelId, act?.title].filter(Boolean).join(' · ')
+  }
   if (gameId === 'english-exam') {
     if (activity === 'exam') return 'Examen de práctica'
     if (activity === 'review') return 'Repaso rápido'

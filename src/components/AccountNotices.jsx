@@ -126,6 +126,7 @@ function GuestImportPrompt({ userId }) {
     summary.sessions ? `${summary.sessions} partida${summary.sessions === 1 ? '' : 's'}` : null,
     summary.totalScore ? `${summary.totalScore} puntos` : null,
     summary.hasEnglish ? 'avances en Hello English!' : null,
+    summary.hasFactory ? 'avances en Fábrica de Palabras' : null,
   ].filter(Boolean)
 
   return (
