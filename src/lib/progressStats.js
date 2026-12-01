@@ -1,6 +1,7 @@
 import { games } from '../data/games'
 import { ACTIVITIES, findTopic } from '../games/english-exam/data/topics'
 import { ACTIVITIES as FACTORY_ACTIVITIES, findLevel } from '../games/word-factory/data/words'
+import { ACTIVITIES as MATH_ACTIVITIES, findLevel as findMathLevel } from '../games/cohete-de-cuentas/data/levels'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -20,6 +21,13 @@ export function activityLabel(session) {
     const [levelId, activityId] = activity.split(':')
     const level = findLevel(levelId)
     const act = FACTORY_ACTIVITIES[activityId]
+    return [level ? `${level.icon} ${level.title}` : levelId, act?.title].filter(Boolean).join(' · ')
+  }
+  if (gameId === 'cohete-de-cuentas') {
+    if (activity === 'review') return 'Repaso'
+    const [levelId, activityId] = activity.split(':')
+    const level = findMathLevel(levelId)
+    const act = MATH_ACTIVITIES[activityId]
     return [level ? `${level.icon} ${level.title}` : levelId, act?.title].filter(Boolean).join(' · ')
   }
   if (gameId === 'english-exam') {

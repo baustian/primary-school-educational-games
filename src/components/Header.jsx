@@ -87,7 +87,7 @@ export default function Header({ onChangeUserName }) {
             <div className="flex gap-4">
               <div className="bg-red-100 rounded-lg px-4 py-2 border-2 border-red-300">
                 <p className="text-red-700 font-nunito font-bold text-sm">
-                  Palabra {gameInfo.currentIndex + 1}/{gameInfo.totalWords}
+                  {gameInfo.itemLabel || 'Palabra'} {gameInfo.currentIndex + 1}/{gameInfo.totalWords}
                 </p>
               </div>
               <div className="bg-yellow-100 rounded-lg px-4 py-2 border-2 border-yellow-400">

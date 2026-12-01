@@ -6,11 +6,18 @@ import {
   storageKey as factoryGuestKey,
   userStorageKey as factoryUserKey,
 } from '../games/word-factory/utils/progress'
+import {
+  hasProgress as hasMathProgress,
+  mergeProgress as mergeMathProgress,
+  storageKey as mathGuestKey,
+  userStorageKey as mathUserKey,
+} from '../games/cohete-de-cuentas/utils/progress'
 
 const handledKey = (userId) => `guestImportHandled:${userId}`
 
 const guestEnglishKey = () => englishGuestKey(localStorage.getItem('userName') || '')
 const guestFactoryKey = () => factoryGuestKey(localStorage.getItem('userName') || '')
+const guestMathKey = () => mathGuestKey(localStorage.getItem('userName') || '')
 
 /** What a guest played on this device (null when there's nothing worth importing). */
 export function guestDataSummary(userId) {
@@ -21,8 +28,9 @@ export function guestDataSummary(userId) {
     const english = readJson(guestEnglishKey(), null)
     const hasEnglish = Boolean(english && (Object.keys(english.topics || {}).length || english.exam?.attempts))
     const hasFactory = hasFactoryProgress(readJson(guestFactoryKey(), null))
-    if (!sessions && !totalScore && !hasEnglish && !hasFactory) return null
-    return { sessions, totalScore, hasEnglish, hasFactory }
+    const hasMath = hasMathProgress(readJson(guestMathKey(), null))
+    if (!sessions && !totalScore && !hasEnglish && !hasFactory && !hasMath) return null
+    return { sessions, totalScore, hasEnglish, hasFactory, hasMath }
   } catch {
     return null
   }
@@ -36,7 +44,7 @@ export function dismissGuestImport(userId) {
   }
 }
 
-/** Moves guest history, English and Word Factory progress and points into the account, then clears them locally. */
+/** Moves guest history, English, Word Factory and Cohete de Cuentas progress and points into the account, then clears them locally. */
 export async function importGuestData(userId) {
   await uploadSessions(userId, getGuestSessions())
 
@@ -54,6 +62,13 @@ export async function importGuestData(userId) {
     await saveProgress(userId, 'word-factory', mergeFactoryProgress(cloud?.data, factory))
   }
 
+  const mathKey = guestMathKey()
+  const math = readJson(mathKey, null)
+  if (math) {
+    const cloud = await fetchProgress(userId, 'cohete-de-cuentas')
+    await saveProgress(userId, 'cohete-de-cuentas', mergeMathProgress(cloud?.data, math))
+  }
+
   const guestScore = parseInt(localStorage.getItem('totalScore') || '0', 10) || 0
   if (guestScore) {
     const cloud = await fetchProgress(userId, 'portal')
@@ -63,12 +78,15 @@ export async function importGuestData(userId) {
   clearGuestSessions()
   localStorage.removeItem(englishKey)
   localStorage.removeItem(factoryKey)
+  localStorage.removeItem(mathKey)
   localStorage.setItem('totalScore', '0')
   // Drop this device's cached copies so the freshly merged cloud data loads.
   localStorage.removeItem(`englishExam:user:${userId}`)
   localStorage.removeItem(`englishExam:user:${userId}:dirtyAt`)
   localStorage.removeItem(factoryUserKey(userId))
   localStorage.removeItem(`${factoryUserKey(userId)}:dirtyAt`)
+  localStorage.removeItem(mathUserKey(userId))
+  localStorage.removeItem(`${mathUserKey(userId)}:dirtyAt`)
   localStorage.removeItem(`portal:${userId}`)
   localStorage.removeItem(`portal:${userId}:dirtyAt`)
   dismissGuestImport(userId)
